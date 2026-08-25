@@ -1,0 +1,30 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/menu/menu",
+    "pages/ledger/ledger",
+    "pages/memo/memo"
+  ],
+  "window": {
+    "backgroundColor": "#FFF7FA",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#FFF7FA",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "大家小本"
+  },
+  "tabBar": {
+    "color": "#9A7F87",
+    "selectedColor": "#E8748D",
+    "backgroundColor": "#FFFDFD",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/home", "text": "家里" },
+      { "pagePath": "pages/menu/menu", "text": "点菜" },
+      { "pagePath": "pages/ledger/ledger", "text": "记账" },
+      { "pagePath": "pages/memo/memo", "text": "备忘" }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

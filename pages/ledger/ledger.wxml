@@ -1,0 +1,48 @@
+<view class="page ledger-page">
+  <view class="page-head"><text class="page-title">这个月的账</text></view>
+
+  <view class="total-card card"><text class="total-label">本月一共</text><text class="total-money"><text class="currency">¥</text>{{monthTotal}}</text><view class="total-bottom"><text>今天花了 ¥{{todayTotal}}</text><view class="wallet-face" aria-hidden="true"><view class="wallet-eye"></view><view class="wallet-eye second"></view><view class="wallet-smile"></view></view></view></view>
+
+  <view class="section-head"><text class="section-title">支出花在哪儿</text><text class="chart-hint">本月</text></view>
+  <view class="chart-card card" wx:if="{{categoryChart.length}}">
+    <view class="bar-row" wx:for="{{categoryChart}}" wx:key="name"><view class="bar-label"><text>{{item.name}}</text><text>¥{{item.amountText}} · {{item.shareText}}</text></view><view class="bar-track"><view class="bar-fill tone-{{item.tone}}" style="width: {{item.percent}}%;"></view></view></view>
+  </view>
+  <view class="empty small-empty card" wx:else><text>记几笔以后，这里会自动画出支出图</text></view>
+
+  <view class="section-head" wx:if="{{personChart.length}}"><text class="section-title">算到谁名下</text><text class="chart-hint">平摊会自动分开</text></view>
+  <view class="chart-card card" wx:if="{{personChart.length}}">
+    <view class="bar-row" wx:for="{{personChart}}" wx:key="name"><view class="bar-label"><text>{{item.name}}</text><text>¥{{item.amountText}}</text></view><view class="bar-track"><view class="bar-fill tone-{{item.tone}}" style="width: {{item.percent}}%;"></view></view></view>
+  </view>
+
+  <view class="recent-card card">
+    <view class="recent-head">
+      <text class="section-title">最近记的</text>
+      <button class="recent-add" bindtap="openAdd" hover-class="recent-add-pressed">{{expenses.length ? '再记一笔' : '记一笔'}}</button>
+    </view>
+    <view class="expense-list" wx:if="{{expenses.length}}">
+      <view class="expense-row" wx:for="{{expenses}}" wx:key="id">
+        <view class="category-mark">{{item.categoryMark}}</view>
+        <view class="expense-copy"><text class="expense-title">{{item.title}}</text><text class="expense-meta">{{item.category}} · {{item.dateText}}</text><text class="split-meta">{{item.splitLabel}}</text></view>
+        <view class="expense-side"><text class="expense-money">-¥{{item.amountText}}</text><button class="row-edit" data-id="{{item.id}}" bindtap="openEdit">修改</button></view>
+      </view>
+    </view>
+    <view class="empty recent-empty" wx:else><text class="empty-title">还没记过账</text><text>下次买完菜，顺手记一笔就行</text></view>
+  </view>
+</view>
+
+<view class="sheet-mask" wx:if="{{showEditor}}" bindtap="closeEditor">
+  <view class="sheet ledger-sheet" catchtap="stopTap">
+    <view class="sheet-handle"></view><text class="sheet-title">{{isEditing ? '改改这笔账' : '这笔钱花哪儿了？'}}</text>
+    <scroll-view class="ledger-form-scroll" scroll-y enhanced show-scrollbar="false">
+      <view class="field"><text class="field-label">买了什么</text><input class="field-input" value="{{form.title}}" placeholder="比如：菜市场买菜" data-field="title" bindinput="inputForm" maxlength="24" /></view>
+      <view class="field"><text class="field-label">花了多少钱</text><input class="field-input" type="digit" value="{{form.amount}}" placeholder="0.00" data-field="amount" bindinput="inputForm" /></view>
+      <view class="form-two"><view class="field"><text class="field-label">算在哪一类</text><picker range="{{categories}}" value="{{categoryIndex}}" bindchange="chooseCategory"><view class="field-picker">{{form.category}}</view></picker></view><view class="field"><text class="field-label">哪一天</text><picker mode="date" value="{{form.date}}" bindchange="chooseDate"><view class="field-picker">{{form.date}}</view></picker></view></view>
+      <view class="field"><text class="field-label">这笔钱怎么算</text><picker range="{{splitTypeLabels}}" value="{{splitTypeIndex}}" bindchange="chooseSplitType"><view class="field-picker">{{splitTypeLabels[splitTypeIndex]}}</view></picker></view>
+      <view class="field" wx:if="{{form.splitType === 'personal'}}"><text class="field-label">算在谁名下</text><input class="field-input" value="{{form.owner}}" placeholder="比如：我、妈妈" data-field="owner" bindinput="inputForm" maxlength="12" /></view>
+      <view class="field" wx:else><text class="field-label">和谁平摊</text><input class="field-input" value="{{form.participantsText}}" placeholder="用顿号隔开，比如：我、妈妈、爸爸" data-field="participantsText" bindinput="inputForm" maxlength="60" /><text class="field-help">图表会把金额平均算到每个人名下</text></view>
+      <view class="field"><text class="field-label">备注（可以不填）</text><textarea class="field-textarea ledger-note" value="{{form.note}}" placeholder="还有什么要记的" data-field="note" bindinput="inputForm" maxlength="100" /></view>
+    </scroll-view>
+    <button wx:if="{{isEditing}}" class="delete-full" bindtap="deleteExpense">删掉这笔账</button>
+    <view class="sheet-actions"><button class="cancel-button" bindtap="closeEditor">先不改</button><button class="primary-button" bindtap="saveExpense" hover-class="button-hover">{{isEditing ? '保存修改' : '记下来'}}</button></view>
+  </view>
+</view>

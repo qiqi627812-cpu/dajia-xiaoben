@@ -1,0 +1,4 @@
+{
+  "desc": "家庭使用的小程序",
+  "rules": [{ "action": "allow", "page": "*" }]
+}

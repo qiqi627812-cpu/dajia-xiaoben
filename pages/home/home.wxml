@@ -1,0 +1,101 @@
+<view class="page home-page">
+  <view class="page-head">
+    <view>
+      <text class="eyebrow">{{todayText}} · 回家吃饭</text>
+      <text class="page-title">今晚想吃点啥？</text>
+    </view>
+    <view class="head-tools">
+      <button class="guide-entry" bindtap="openGuide" aria-label="重新查看新手指引">?</button>
+      <image class="app-icon" src="/assets/app-icon.png" mode="aspectFill" aria-label="大家小本可爱头像" />
+    </view>
+  </view>
+
+  <view class="hello-card card">
+    <view class="hello-copy">
+      <text class="hello-title">来看看家里有什么好吃的</text>
+      <text class="hello-sub" wx:if="{{orderedDishes.length}}">已经点了 {{orderedDishes.length}} 道，再加一道也行</text>
+      <text class="hello-sub" wx:else>还没人点菜，你先挑吧</text>
+      <button class="primary-button hello-button" bindtap="goMenu" hover-class="button-hover">去点菜</button>
+    </view>
+    <image class="kitchen-hero" src="/assets/kitchen-friends.jpg" mode="aspectFill" aria-label="小兔和小熊一起做饭" />
+  </view>
+
+  <view class="quick-grid">
+    <button class="quick-card card quick-pink" bindtap="goMenu">
+      <view class="quick-mark coral">菜</view><text class="quick-name">今天吃啥</text><text class="quick-note">看看菜单</text>
+    </button>
+    <button class="quick-card card quick-yellow" bindtap="goLedger">
+      <view class="quick-mark yellow">账</view><text class="quick-name">花了多少</text><text class="quick-note">¥{{expenseTotal}}</text>
+    </button>
+    <button class="quick-card card quick-mint" bindtap="goMemo">
+      <view class="quick-mark green">记</view><text class="quick-name">别忘了</text><text class="quick-note">{{todoCount}} 件没做</text>
+    </button>
+  </view>
+
+  <view class="family-cloud card" bindtap="openFamily">
+    <view class="cloud-mark">家</view>
+    <view class="cloud-copy">
+      <text class="cloud-title">一家人的小本</text>
+      <text class="cloud-note" wx:if="{{cloudConnected}}">已经同步 · 家庭码 {{familyCode}}</text>
+      <text class="cloud-note" wx:elif="{{cloudConfigured}}">正在连接家里的数据</text>
+      <text class="cloud-note" wx:else>开启后，家人就能一起用</text>
+    </view>
+    <text class="cloud-open">看看</text>
+  </view>
+
+  <view class="section-head"><text class="section-title">最近别忘了</text><button class="section-more" bindtap="goMemo">都看看</button></view>
+  <view class="reminder-list card" wx:if="{{reminderMemos.length}}">
+    <view class="reminder-row" wx:for="{{reminderMemos}}" wx:key="id" bindtap="goMemo">
+      <view class="reminder-date {{item.statusTone}}">{{item.dateLabel}}</view>
+      <text class="reminder-title">{{item.title}}</text>
+    </view>
+  </view>
+  <view class="empty small-home-empty card" wx:else><text>最近没什么要操心的，挺好</text></view>
+
+  <view class="section-head"><text class="section-title">今晚就吃这些</text><button class="section-more" bindtap="goMenu">换一换</button></view>
+  <view class="today-list card" wx:if="{{orderedDishes.length}}">
+    <view class="today-item" wx:for="{{orderedDishes}}" wx:key="id">
+      <image wx:if="{{item.imagePath}}" class="home-dish-photo" src="{{item.imagePath}}" mode="aspectFill" />
+      <view wx:else class="dish-dot {{item.tone}}"></view>
+      <view class="today-copy"><text class="today-name">{{item.name}}</text><text class="today-note">{{item.note}}</text></view>
+      <text class="picked">想吃</text>
+    </view>
+  </view>
+  <view class="empty card" wx:else>
+    <text class="empty-title">饭桌还空着呢</text>
+    <text>点几道大家爱吃的，晚上就不用纠结啦</text>
+  </view>
+</view>
+
+<view class="family-mask" wx:if="{{showFamily}}" bindtap="closeFamily">
+  <view class="family-sheet" catchtap="stopTap">
+    <view class="family-sheet-head">
+      <view class="family-badge">小兔家的云朵</view>
+      <view class="family-close" role="button" aria-label="关闭家庭共享窗口" bindtap="closeFamily">×</view>
+    </view>
+    <text class="family-title">一家人用同一本</text>
+    <text class="family-copy" wx:if="{{!cloudConfigured}}">云环境还差最后一步配置。填好环境 ID、部署云函数以后，这里就会自动生成家庭码。</text>
+    <block wx:elif="{{cloudConnected}}">
+      <text class="family-copy">把这个家庭码发给家人，对方输入后，菜单、账本和备忘就会同步啦。</text>
+      <button class="family-code" bindtap="copyFamilyCode">{{familyCode}}<text>复制</text></button>
+      <view class="family-divider"><text>加入别人的家庭</text></view>
+      <input class="family-input" maxlength="6" value="{{joinCode}}" bindinput="inputJoinCode" placeholder="输入 6 位家庭码" />
+      <button class="primary-button family-join" bindtap="joinFamily" loading="{{joiningFamily}}" disabled="{{joiningFamily}}">加入这个家</button>
+    </block>
+    <text class="family-copy" wx:else>正在和云端打招呼，稍后再打开看看。</text>
+  </view>
+</view>
+
+<view class="guide-mask" wx:if="{{showGuide}}">
+  <view class="guide-card">
+    <button class="guide-skip" bindtap="skipGuide">跳过</button>
+    <image class="guide-picture" src="/assets/kitchen-friends.jpg" mode="aspectFill" aria-label="小兔和小熊欢迎你" />
+    <text class="guide-kicker">第一次见面</text>
+    <text class="guide-title">{{guideStep.title}}</text>
+    <text class="guide-copy">{{guideStep.copy}}</text>
+    <view class="guide-dots">
+      <view wx:for="{{guideSteps}}" wx:key="title" class="guide-dot {{guideIndex === index ? 'active' : ''}}"></view>
+    </view>
+    <button class="primary-button guide-next" bindtap="nextGuide" hover-class="button-hover">{{guideIndex === guideSteps.length - 1 ? '开始用吧' : '下一步'}}</button>
+  </view>
+</view>

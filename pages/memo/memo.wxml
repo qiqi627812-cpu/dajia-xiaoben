@@ -1,0 +1,45 @@
+<view class="page memo-page">
+  <view class="page-head">
+    <text class="page-title">备忘录</text>
+  </view>
+
+  <view class="memo-summary card">
+    <view class="note-paper" aria-hidden="true"><view class="note-line"></view><view class="note-line short"></view><view class="note-pin"></view></view>
+    <view><text class="summary-title" wx:if="{{pending.length}}">还有 {{pending.length}} 件事</text><text class="summary-title" wx:else>今天都弄好啦</text><text class="summary-note">一家人互相提醒，就不容易忘</text></view>
+  </view>
+
+  <view class="pending-card card">
+    <view class="pending-head">
+      <text class="section-title">还没做</text>
+      <button class="pending-add" bindtap="openAdd" hover-class="pending-add-pressed">{{pending.length ? '再加一条' : '加一条'}}</button>
+    </view>
+    <view class="memo-list pending-list" wx:if="{{pending.length}}">
+      <view class="memo-card" wx:for="{{pending}}" wx:key="id">
+        <button class="check-button" data-id="{{item.id}}" bindtap="toggleMemo" aria-label="标记完成"></button>
+        <view class="memo-copy"><text class="memo-title">{{item.title}}</text><text class="memo-date">{{item.dateText}}</text><button class="calendar-button" data-title="{{item.title}}" data-date="{{item.date}}" bindtap="addToCalendar">加到手机提醒</button></view>
+        <button class="row-delete" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="deleteMemo">删除</button>
+      </view>
+    </view>
+    <view class="empty pending-empty" wx:else><text class="empty-title">暂时没什么要记的</text><text>想到什么再写，慢慢来</text></view>
+  </view>
+
+  <view wx:if="{{completed.length}}">
+    <button class="completed-toggle" bindtap="toggleCompleted">{{showCompleted ? '收起已经做完的' : completedLabel}}</button>
+    <view class="memo-list completed-list" wx:if="{{showCompleted}}">
+      <view class="memo-card card done" wx:for="{{completed}}" wx:key="id">
+        <button class="check-button checked" data-id="{{item.id}}" bindtap="toggleMemo" aria-label="恢复为未完成">✓</button>
+        <view class="memo-copy"><text class="memo-title">{{item.title}}</text><text class="memo-date">{{item.dateText}}</text></view>
+        <button class="row-delete" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="deleteMemo">删除</button>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view class="sheet-mask" wx:if="{{showAdd}}" bindtap="closeAdd">
+  <view class="sheet" catchtap="stopTap">
+    <view class="sheet-handle"></view><text class="sheet-title">有什么事别忘了？</text>
+    <view class="field"><text class="field-label">写在这里</text><textarea class="field-textarea" value="{{form.title}}" placeholder="比如：下班记得拿快递" bindinput="inputTitle" maxlength="60" auto-height="false" /></view>
+    <view class="field"><text class="field-label">哪一天</text><picker mode="date" value="{{form.date}}" bindchange="chooseDate"><view class="field-picker">{{form.date}}</view></picker></view>
+    <view class="sheet-actions"><button class="cancel-button" bindtap="closeAdd">先不写</button><button class="primary-button" bindtap="saveMemo" hover-class="button-hover">帮我记着</button></view>
+  </view>
+</view>
