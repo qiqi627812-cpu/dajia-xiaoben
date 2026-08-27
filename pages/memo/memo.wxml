@@ -1,26 +1,31 @@
 <view class="page memo-page">
-  <view class="page-head">
-    <text class="page-title">备忘录</text>
-  </view>
-
   <view class="memo-summary card">
     <view class="note-paper" aria-hidden="true"><view class="note-line"></view><view class="note-line short"></view><view class="note-pin"></view></view>
-    <view><text class="summary-title" wx:if="{{pending.length}}">还有 {{pending.length}} 件事</text><text class="summary-title" wx:else>今天都弄好啦</text><text class="summary-note">一家人互相提醒，就不容易忘</text></view>
+    <view><text class="summary-title overdue-summary" wx:if="{{overdueCount}}">有 {{overdueCount}} 件已经过期</text><text class="summary-title" wx:elif="{{pending.length}}">还有 {{pending.length}} 件事</text><text class="summary-title" wx:else>这会儿没有待办</text><text class="summary-note">日期、时间和重复提醒都能自己设</text></view>
+  </view>
+
+  <view class="week-card card">
+    <view class="week-day {{item.isToday ? 'today' : ''}}" wx:for="{{weekDays}}" wx:key="date">
+      <text class="week-name">{{item.name}}</text><text class="week-number">{{item.day}}</text><view class="week-count" wx:if="{{item.count}}">{{item.count}}</view>
+    </view>
   </view>
 
   <view class="pending-card card">
-    <view class="pending-head">
-      <text class="section-title">还没做</text>
-      <button class="pending-add" bindtap="openAdd" hover-class="pending-add-pressed">{{pending.length ? '再加一条' : '加一条'}}</button>
-    </view>
+    <view class="pending-head"><text class="section-title">接下来</text><button class="pending-add" bindtap="openAdd" hover-class="pending-add-pressed">添加备忘</button></view>
     <view class="memo-list pending-list" wx:if="{{pending.length}}">
-      <view class="memo-card" wx:for="{{pending}}" wx:key="id">
-        <button class="check-button" data-id="{{item.id}}" bindtap="toggleMemo" aria-label="标记完成"></button>
-        <view class="memo-copy"><text class="memo-title">{{item.title}}</text><text class="memo-date">{{item.dateText}}</text><button class="calendar-button" data-title="{{item.title}}" data-date="{{item.date}}" bindtap="addToCalendar">加到手机提醒</button></view>
-        <button class="row-delete" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="deleteMemo">删除</button>
+      <view class="memo-card {{item.isOverdue ? 'overdue' : ''}}" wx:for="{{pending}}" wx:key="id">
+        <button class="check-button" data-id="{{item.id}}" bindtap="toggleMemo" aria-label="完成这条备忘"></button>
+        <view class="memo-copy">
+          <text class="memo-title">{{item.title}}</text>
+          <text class="overdue-badge" wx:if="{{item.isOverdue}}">{{item.overdueLabel}}</text>
+          <text class="memo-date">{{item.dateText}} {{item.time || '09:00'}} · {{item.author || '我'}} 添加</text>
+          <text class="memo-rule" wx:if="{{item.repeat !== 'none' || item.reminder !== 'none'}}">{{item.repeatLabel}} · {{item.reminderLabel}}</text>
+        </view>
+        <view class="memo-actions"><button class="row-edit" data-id="{{item.id}}" bindtap="openEdit" hover-class="mini-action-pressed">修改</button><button class="row-delete" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="deleteMemo" hover-class="mini-action-pressed">删除</button></view>
+        <button class="calendar-button {{calendarPermissionDenied ? 'permission-needed' : ''}}" data-id="{{item.id}}" bindtap="addToCalendar"><text class="calendar-pill">{{calendarPermissionDenied ? '去开启日历权限' : '加入手机提醒'}}</text></button>
       </view>
     </view>
-    <view class="empty pending-empty" wx:else><text class="empty-title">暂时没什么要记的</text><text>想到什么再写，慢慢来</text></view>
+    <view class="empty pending-empty" wx:else><text class="empty-title">目前没有待办</text><text>想到什么再写，慢慢来</text></view>
   </view>
 
   <view wx:if="{{completed.length}}">
@@ -28,18 +33,29 @@
     <view class="memo-list completed-list" wx:if="{{showCompleted}}">
       <view class="memo-card card done" wx:for="{{completed}}" wx:key="id">
         <button class="check-button checked" data-id="{{item.id}}" bindtap="toggleMemo" aria-label="恢复为未完成">✓</button>
-        <view class="memo-copy"><text class="memo-title">{{item.title}}</text><text class="memo-date">{{item.dateText}}</text></view>
-        <button class="row-delete" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="deleteMemo">删除</button>
+        <view class="memo-copy"><text class="memo-title">{{item.title}}</text><text class="memo-date">{{item.dateText}} {{item.time || '09:00'}} · {{item.author || '我'}} 添加</text></view>
+        <view class="memo-actions"><button class="row-edit" data-id="{{item.id}}" bindtap="openEdit" hover-class="mini-action-pressed">修改</button><button class="row-delete" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="deleteMemo" hover-class="mini-action-pressed">删除</button></view>
       </view>
     </view>
   </view>
 </view>
 
 <view class="sheet-mask" wx:if="{{showAdd}}" bindtap="closeAdd">
-  <view class="sheet" catchtap="stopTap">
-    <view class="sheet-handle"></view><text class="sheet-title">有什么事别忘了？</text>
-    <view class="field"><text class="field-label">写在这里</text><textarea class="field-textarea" value="{{form.title}}" placeholder="比如：下班记得拿快递" bindinput="inputTitle" maxlength="60" auto-height="false" /></view>
-    <view class="field"><text class="field-label">哪一天</text><picker mode="date" value="{{form.date}}" bindchange="chooseDate"><view class="field-picker">{{form.date}}</view></picker></view>
-    <view class="sheet-actions"><button class="cancel-button" bindtap="closeAdd">先不写</button><button class="primary-button" bindtap="saveMemo" hover-class="button-hover">帮我记着</button></view>
+  <view class="sheet memo-sheet" catchtap="stopTap">
+    <view class="sheet-handle"></view><text class="sheet-title">{{isEditing ? '修改备忘' : '添加备忘'}}</text>
+    <scroll-view class="memo-form-scroll" scroll-y enhanced show-scrollbar="false">
+      <view class="field"><text class="field-label">要记什么</text><textarea class="field-textarea memo-textarea" value="{{form.title}}" placeholder="比如：下班记得拿快递" bindinput="inputTitle" maxlength="60" /></view>
+      <view class="form-two">
+        <view class="field"><text class="field-label">日期</text><picker mode="date" value="{{form.date}}" bindchange="chooseDate"><view class="field-picker">{{form.date}}</view></picker></view>
+        <view class="field"><text class="field-label">时间</text><picker mode="time" value="{{form.time}}" bindchange="chooseTime"><view class="field-picker">{{form.time}}</view></picker></view>
+      </view>
+      <view class="form-two">
+        <view class="field"><text class="field-label">重复</text><picker range="{{repeatLabels}}" value="{{repeatIndex}}" bindchange="chooseRepeat"><view class="field-picker">{{repeatLabels[repeatIndex]}}</view></picker></view>
+        <view class="field"><text class="field-label">提醒</text><picker range="{{reminderLabels}}" value="{{reminderIndex}}" bindchange="chooseReminder"><view class="field-picker">{{reminderLabels[reminderIndex]}}</view></picker></view>
+      </view>
+      <view class="field"><text class="field-label">谁添加的</text><input class="field-input" value="{{form.author}}" placeholder="比如：我、妈妈、小唐" bindinput="inputAuthor" maxlength="12" /></view>
+      <view class="reminder-help">保存后可以点“加入手机提醒”，微信会把选择的时间写入系统日历。</view>
+    </scroll-view>
+    <view class="sheet-actions"><button class="cancel-button" bindtap="closeAdd">{{isEditing ? '先不改' : '取消'}}</button><button class="primary-button" bindtap="saveMemo" hover-class="button-hover">{{isEditing ? '保存修改' : '保存'}}</button></view>
   </view>
 </view>

@@ -3,7 +3,9 @@
     "pages/home/home",
     "pages/menu/menu",
     "pages/ledger/ledger",
-    "pages/memo/memo"
+    "pages/memo/memo",
+    "pages/mood/mood",
+    "pages/family/family"
   ],
   "window": {
     "backgroundColor": "#FFF7FA",
@@ -18,10 +20,10 @@
     "backgroundColor": "#FFFDFD",
     "borderStyle": "white",
     "list": [
-      { "pagePath": "pages/home/home", "text": "家里" },
-      { "pagePath": "pages/menu/menu", "text": "点菜" },
-      { "pagePath": "pages/ledger/ledger", "text": "记账" },
-      { "pagePath": "pages/memo/memo", "text": "备忘" }
+      { "pagePath": "pages/home/home", "text": "家里", "iconPath": "assets/tab-icons/home.png", "selectedIconPath": "assets/tab-icons/home.png" },
+      { "pagePath": "pages/menu/menu", "text": "点菜", "iconPath": "assets/tab-icons/menu.png", "selectedIconPath": "assets/tab-icons/menu.png" },
+      { "pagePath": "pages/ledger/ledger", "text": "记账", "iconPath": "assets/tab-icons/ledger.png", "selectedIconPath": "assets/tab-icons/ledger.png" },
+      { "pagePath": "pages/memo/memo", "text": "备忘", "iconPath": "assets/tab-icons/memo.png", "selectedIconPath": "assets/tab-icons/memo.png" }
     ]
   },
   "style": "v2",

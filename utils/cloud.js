@@ -37,8 +37,32 @@ function saveState(state) {
   return call('save', { state })
 }
 
-function joinFamily(code) {
-  return call('join', { code })
+function joinFamily(code, memberName) {
+  return call('join', { code, memberName })
+}
+
+function createFamily(familyName, memberName, initialState) {
+  return call('create', { familyName, memberName, initialState })
+}
+
+function switchFamily(familyId) {
+  return call('switch', { familyId })
+}
+
+function updateMemberProfile(memberName, mood) {
+  return call('updateProfile', { memberName, mood })
+}
+
+function setMemberRole(memberId, role) {
+  return call('setRole', { memberId, role })
+}
+
+function removeMember(memberId) {
+  return call('removeMember', { memberId })
+}
+
+function leaveFamily(initialState) {
+  return call('leave', { initialState })
 }
 
 async function uploadDishImage(filePath) {
@@ -58,5 +82,11 @@ module.exports = {
   loadState,
   saveState,
   joinFamily,
+  createFamily,
+  switchFamily,
+  updateMemberProfile,
+  setMemberRole,
+  removeMember,
+  leaveFamily,
   uploadDishImage
 }

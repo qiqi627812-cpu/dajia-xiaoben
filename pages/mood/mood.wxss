@@ -1,0 +1,24 @@
+.mood-page { width: 100%; max-width: 100vw; padding-bottom: calc(54rpx + env(safe-area-inset-bottom)); overflow-x: hidden; }
+.mood-hero { position: relative; min-height: 190rpx; padding: 34rpx 190rpx 32rpx 30rpx; overflow: hidden; background: linear-gradient(135deg, #fff0f5, #fff9e9); }
+.mood-title { display: block; font-size: 40rpx; font-weight: 800; line-height: 1.3; }
+.mood-copy { display: block; margin-top: 12rpx; color: #856d75; font-size: 25rpx; line-height: 1.6; }
+.mood-current { position: absolute; right: 30rpx; bottom: 18rpx; width: 132rpx; height: 132rpx; padding: 10rpx; background: rgba(255,255,255,.7); border: 2rpx solid rgba(255,255,255,.96); border-radius: 42rpx; box-shadow: inset 0 2rpx 0 #fff, 0 8rpx 22rpx rgba(175,116,136,.1); }
+.mood-current-placeholder { width: 100%; height: 100%; border-radius: 32rpx; }
+.profile-card { width: 100%; margin-top: 22rpx; padding: 30rpx 24rpx; background: rgba(255,255,255,.76); }
+.field-title { display: block; margin: 0 4rpx 12rpx; font-size: 28rpx; font-weight: 750; }
+.profile-input { width: 100%; min-height: 92rpx; padding: 0 24rpx; color: var(--ink); background: #fff8fa; border: 2rpx solid var(--line); border-radius: 28rpx; font-size: 30rpx; }
+.mood-field-title { margin-top: 30rpx; }
+.mood-grid { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16rpx; }
+.mood-choice { position: relative; display: flex; min-width: 0; min-height: 190rpx; align-items: center; justify-content: center; flex-direction: column; gap: 8rpx; padding: 14rpx 8rpx 12rpx; color: #806a72; background: rgba(255,248,250,.88); border: 3rpx solid transparent; border-radius: 30rpx; font-size: 22rpx; transition: opacity .18s ease; }
+.mood-choice image { width: 104rpx; height: 104rpx; background: #fff; border: 3rpx solid rgba(255,255,255,.96); border-radius: 34rpx; }
+.mood-choice.active { color: var(--coral); background: var(--coral-soft); border-color: #f2aabd; font-weight: 750; }
+.mood-choice-hover { opacity: .78; }
+.mood-selected { position: absolute; top: 10rpx; right: 10rpx; min-width: 50rpx; padding: 5rpx 8rpx; color: #fff; background: var(--coral); border-radius: 15rpx; font-size: 16rpx; text-align: center; }
+.save-profile { width: 100%; min-height: 96rpx; margin-top: 24rpx; }
+@media (max-width: 350px) {
+  .mood-hero { padding-right: 156rpx; }
+  .mood-current { right: 22rpx; width: 112rpx; height: 112rpx; }
+  .mood-grid { gap: 10rpx; }
+  .mood-choice { min-height: 172rpx; font-size: 20rpx; }
+  .mood-choice image { width: 88rpx; height: 88rpx; }
+}
