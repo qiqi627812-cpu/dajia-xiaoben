@@ -4,6 +4,7 @@ const cloud = require('./cloud')
 let cloudEnabled = false
 let cloudInitPromise = Promise.resolve({ enabled: false, reason: 'not-started' })
 let familyCode = ''
+let familyContext = { familyId: '', families: [], members: [], currentMember: null }
 let pendingCloudState = null
 let cloudSaveTimer = null
 let cloudSaveChain = Promise.resolve()
@@ -25,7 +26,22 @@ const defaultState = {
   dishes: defaultDishes,
   orderDate: '',
   orderDishIds: [],
-  members: ['我', '妈妈', '爸爸'],
+  mealOrders: {
+    breakfast: [],
+    lunch: [],
+    dinner: [],
+    tea: [],
+    late: []
+  },
+  familyName: '我们家',
+  members: ['我'],
+  localMemberName: '我',
+  localMemberMood: 'calm',
+  ledgerSettings: {
+    settlementCurrency: 'CNY',
+    currencyRates: { CNY: 1 },
+    customCurrencies: []
+  },
   expenses: [],
   memos: []
 }
@@ -47,12 +63,32 @@ function uid(prefix) {
 }
 
 function normalizeState(raw) {
+  const rawHasMealOrders = Boolean(raw && raw.mealOrders && typeof raw.mealOrders === 'object')
   const state = Object.assign(clone(defaultState), raw || {})
   state.dishes = Array.isArray(state.dishes) ? state.dishes : clone(defaultDishes)
   state.expenses = Array.isArray(state.expenses) ? state.expenses : []
   state.memos = Array.isArray(state.memos) ? state.memos : []
-  state.members = Array.isArray(state.members) && state.members.length ? state.members : ['我', '妈妈', '爸爸']
+  state.members = Array.isArray(state.members) && state.members.length ? state.members : ['我']
+  state.localMemberName = String(state.localMemberName || '我').trim().slice(0, 12) || '我'
+  state.localMemberMood = ['happy', 'calm', 'tired', 'hungry', 'upset', 'sad'].includes(state.localMemberMood) ? state.localMemberMood : 'calm'
+  state.familyName = String(state.familyName || '我们家').trim() || '我们家'
+  state.ledgerSettings = {
+    settlementCurrency: 'CNY',
+    currencyRates: { CNY: 1 },
+    customCurrencies: [],
+    ...(state.ledgerSettings || {})
+  }
+  state.ledgerSettings.currencyRates = {
+    CNY: 1,
+    ...((state.ledgerSettings && state.ledgerSettings.currencyRates) || {})
+  }
   state.orderDishIds = Array.isArray(state.orderDishIds) ? state.orderDishIds : []
+  const emptyMealOrders = { breakfast: [], lunch: [], dinner: [], tea: [], late: [] }
+  state.mealOrders = { ...emptyMealOrders, ...(rawHasMealOrders ? state.mealOrders : {}) }
+  Object.keys(emptyMealOrders).forEach(key => {
+    state.mealOrders[key] = Array.isArray(state.mealOrders[key]) ? state.mealOrders[key] : []
+  })
+  if (!rawHasMealOrders && state.orderDishIds.length) state.mealOrders.dinner = [...state.orderDishIds]
   const categoryMigration = {
     '家常菜': '热菜',
     '肉菜': '热菜',
@@ -71,12 +107,18 @@ function normalizeState(raw) {
     splitType: 'personal',
     participants: [expense.owner || '我'],
     note: '',
-    ...expense
+    currency: 'CNY',
+    exchangeRate: 1,
+    ...expense,
+    baseAmount: Number(expense.baseAmount || (Number(expense.amount || 0) * Number(expense.exchangeRate || 1)))
   }))
+  state.memos = state.memos.map(memo => ({ author: '我', time: '09:00', repeat: 'none', reminder: 'none', ...memo }))
   if (state.orderDate !== today()) {
     state.orderDate = today()
     state.orderDishIds = []
+    state.mealOrders = clone(emptyMealOrders)
   }
+  state.orderDishIds = [...state.mealOrders.dinner]
   return state
 }
 
@@ -98,13 +140,34 @@ function setLocalState(state) {
   wx.setStorageSync(STORAGE_KEY, normalizeState(state))
 }
 
+function applyCloudResponse(response) {
+  if (!response) return response
+  familyCode = response.code || familyCode
+  const nextState = normalizeState(response.state || getState())
+  if (Array.isArray(response.members) && response.members.length) nextState.members = response.members.map(item => item.name)
+  if (response.currentMember) {
+    nextState.localMemberName = response.currentMember.name || nextState.localMemberName
+    nextState.localMemberMood = response.currentMember.mood || nextState.localMemberMood
+  }
+  setLocalState(nextState)
+  familyContext = {
+    familyId: response.familyId || familyContext.familyId,
+    families: Array.isArray(response.families) ? response.families : familyContext.families,
+    members: Array.isArray(response.members) ? response.members : familyContext.members,
+    currentMember: response.currentMember || familyContext.currentMember
+  }
+  if (familyContext.families.length) {
+    familyContext.families = familyContext.families.map(item => item.active ? { ...item, name: nextState.familyName } : item)
+  }
+  return response
+}
+
 function initCloud() {
   cloudInitPromise = cloud.init().then(async result => {
     if (!result.enabled) return result
     const response = await cloud.loadState(getState())
     cloudEnabled = true
-    familyCode = response.code || ''
-    if (response.state) setLocalState(response.state)
+    applyCloudResponse(response)
     lastCloudPullAt = Date.now()
     return { enabled: true, changed: true, code: familyCode }
   }).catch(error => {
@@ -124,8 +187,7 @@ async function refreshFromCloud(force = false) {
   await flushCloud()
   if (!force && Date.now() - lastCloudPullAt < 1500) return false
   const response = await cloud.loadState()
-  familyCode = response.code || familyCode
-  if (response.state) setLocalState(response.state)
+  applyCloudResponse(response)
   lastCloudPullAt = Date.now()
   return true
 }
@@ -148,7 +210,7 @@ function pushPendingState() {
     .catch(() => {})
     .then(() => cloud.saveState(state))
     .then(response => {
-      familyCode = response.code || familyCode
+      applyCloudResponse(response)
       return response
     })
     .catch(error => {
@@ -171,18 +233,87 @@ function getCloudStatus() {
   return {
     configured: cloud.hasEnvironment(),
     enabled: cloudEnabled,
-    familyCode
+    familyCode,
+    familyId: familyContext.familyId,
+    familyCount: familyContext.families.length
   }
 }
 
-async function joinFamily(code) {
+function getFamilyContext() {
+  if (cloudEnabled && familyContext.currentMember) return clone(familyContext)
+  const state = getState()
+  const me = { id: 'local-me', name: state.localMemberName, mood: state.localMemberMood, role: 'owner', isMe: true }
+  return {
+    familyId: 'local',
+    families: [{ id: 'local', code: '', name: state.familyName, role: 'owner', active: true }],
+    members: [me],
+    currentMember: me
+  }
+}
+
+async function joinFamily(code, memberName) {
   const status = await cloudInitPromise
   if (!status.enabled) throw new Error('云环境还没有连接好')
   await flushCloud()
-  const response = await cloud.joinFamily(code)
-  familyCode = response.code || ''
-  if (response.state) setLocalState(response.state)
+  const response = await cloud.joinFamily(code, memberName)
+  applyCloudResponse(response)
   lastCloudPullAt = Date.now()
+  return response
+}
+
+async function createFamily(familyName, memberName) {
+  const status = await cloudInitPromise
+  if (!status.enabled) throw new Error('云环境还没有连接好')
+  await flushCloud()
+  const initialState = normalizeState({ ...clone(defaultState), familyName, localMemberName: memberName, localMemberMood: 'calm' })
+  const response = await cloud.createFamily(familyName, memberName, initialState)
+  applyCloudResponse(response)
+  lastCloudPullAt = Date.now()
+  return response
+}
+
+async function switchFamily(familyId) {
+  await flushCloud()
+  const response = await cloud.switchFamily(familyId)
+  applyCloudResponse(response)
+  lastCloudPullAt = Date.now()
+  return response
+}
+
+async function updateMemberProfile(memberName, mood) {
+  const status = await cloudInitPromise
+  if (!status.enabled) {
+    update(state => { state.localMemberName = memberName; state.localMemberMood = mood; state.members = [memberName] })
+    return getFamilyContext()
+  }
+  const response = await cloud.updateMemberProfile(memberName, mood)
+  applyCloudResponse(response)
+  return response
+}
+
+async function setMemberRole(memberId, role) {
+  const response = await cloud.setMemberRole(memberId, role)
+  applyCloudResponse(response)
+  return response
+}
+
+async function removeMember(memberId) {
+  const response = await cloud.removeMember(memberId)
+  applyCloudResponse(response)
+  return response
+}
+
+async function leaveFamily() {
+  await flushCloud()
+  const current = getState()
+  const initialState = normalizeState({
+    ...clone(defaultState),
+    familyName: '我的家',
+    localMemberName: current.localMemberName,
+    localMemberMood: current.localMemberMood
+  })
+  const response = await cloud.leaveFamily(initialState)
+  applyCloudResponse(response)
   return response
 }
 
@@ -198,11 +329,14 @@ function update(mutator) {
   return saveState(state)
 }
 
-function toggleDish(id) {
+function toggleDish(id, mealKey = 'dinner') {
   return update(state => {
-    const index = state.orderDishIds.indexOf(id)
-    if (index >= 0) state.orderDishIds.splice(index, 1)
-    else state.orderDishIds.push(id)
+    const validMealKey = Object.prototype.hasOwnProperty.call(state.mealOrders, mealKey) ? mealKey : 'dinner'
+    const selected = state.mealOrders[validMealKey]
+    const index = selected.indexOf(id)
+    if (index >= 0) selected.splice(index, 1)
+    else selected.push(id)
+    state.orderDishIds = [...state.mealOrders.dinner]
   })
 }
 
@@ -232,11 +366,15 @@ function deleteDish(id) {
   return update(state => {
     state.dishes = state.dishes.filter(item => item.id !== id)
     state.orderDishIds = state.orderDishIds.filter(item => item !== id)
+    Object.keys(state.mealOrders).forEach(key => {
+      state.mealOrders[key] = state.mealOrders[key].filter(item => item !== id)
+    })
   })
 }
 
 function addExpense(expense) {
   return update(state => {
+    const exchangeRate = Number(expense.exchangeRate || 1)
     state.expenses.unshift({
       id: uid('e'),
       title: expense.title,
@@ -246,7 +384,10 @@ function addExpense(expense) {
       owner: expense.owner || '我',
       splitType: expense.splitType || 'personal',
       participants: expense.participants || [expense.owner || '我'],
-      note: expense.note || ''
+      note: expense.note || '',
+      currency: expense.currency || 'CNY',
+      exchangeRate,
+      baseAmount: Number(expense.amount) * exchangeRate
     })
   })
 }
@@ -254,7 +395,11 @@ function addExpense(expense) {
 function updateExpense(id, expense) {
   return update(state => {
     const index = state.expenses.findIndex(item => item.id === id)
-    if (index >= 0) state.expenses[index] = { ...state.expenses[index], ...expense, id, amount: Number(expense.amount) }
+    if (index >= 0) {
+      const amount = Number(expense.amount)
+      const exchangeRate = Number(expense.exchangeRate || 1)
+      state.expenses[index] = { ...state.expenses[index], ...expense, id, amount, exchangeRate, baseAmount: amount * exchangeRate }
+    }
   })
 }
 
@@ -266,14 +411,63 @@ function deleteExpense(id) {
 
 function addMemo(memo) {
   return update(state => {
-    state.memos.unshift({ id: uid('m'), title: memo.title, date: memo.date, done: false })
+    state.memos.unshift({
+      id: uid('m'),
+      title: memo.title,
+      date: memo.date,
+      time: memo.time || '09:00',
+      repeat: memo.repeat || 'none',
+      reminder: memo.reminder || 'none',
+      author: memo.author || '我',
+      done: false
+    })
+  })
+}
+
+function updateMemo(id, memo) {
+  return update(state => {
+    const index = state.memos.findIndex(item => item.id === id)
+    if (index >= 0) state.memos[index] = { ...state.memos[index], ...memo, id }
+  })
+}
+
+function updateFamilySettings(settings) {
+  return update(state => {
+    if (settings.familyName !== undefined) state.familyName = String(settings.familyName).trim() || '我们家'
+  })
+}
+
+function updateLedgerSettings(settings) {
+  return update(state => {
+    state.ledgerSettings = {
+      ...state.ledgerSettings,
+      ...settings,
+      currencyRates: {
+        ...(state.ledgerSettings.currencyRates || {}),
+        ...((settings && settings.currencyRates) || {}),
+        CNY: 1
+      },
+      customCurrencies: Array.isArray(settings && settings.customCurrencies)
+        ? settings.customCurrencies
+        : (state.ledgerSettings.customCurrencies || [])
+    }
   })
 }
 
 function toggleMemo(id) {
   return update(state => {
     const memo = state.memos.find(item => item.id === id)
-    if (memo) memo.done = !memo.done
+    if (!memo) return
+    if (!memo.done && memo.repeat && memo.repeat !== 'none') {
+      const next = new Date(`${memo.date}T00:00:00`)
+      if (memo.repeat === 'daily') next.setDate(next.getDate() + 1)
+      if (memo.repeat === 'weekly') next.setDate(next.getDate() + 7)
+      if (memo.repeat === 'monthly') next.setMonth(next.getMonth() + 1)
+      if (memo.repeat === 'yearly') next.setFullYear(next.getFullYear() + 1)
+      memo.date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`
+      return
+    }
+    memo.done = !memo.done
   })
 }
 
@@ -292,7 +486,14 @@ module.exports = {
   refreshFromCloud,
   flushCloud,
   getCloudStatus,
+  getFamilyContext,
   joinFamily,
+  createFamily,
+  switchFamily,
+  updateMemberProfile,
+  setMemberRole,
+  removeMember,
+  leaveFamily,
   uploadDishImage,
   toggleDish,
   addDish,
@@ -302,6 +503,9 @@ module.exports = {
   updateExpense,
   deleteExpense,
   addMemo,
+  updateMemo,
   toggleMemo,
-  deleteMemo
+  deleteMemo,
+  updateFamilySettings,
+  updateLedgerSettings
 }

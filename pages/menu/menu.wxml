@@ -1,6 +1,18 @@
 <view class="page menu-page">
-  <view class="page-head">
-    <text class="page-title">今天吃什么</text>
+  <scroll-view class="meal-tabs" scroll-x enhanced show-scrollbar="false">
+    <view class="meal-tabs-inner">
+      <view class="meal-tab {{activeMeal === item.key ? 'active' : ''}}" wx:for="{{mealTypes}}" wx:key="key" data-meal="{{item.key}}" bindtap="chooseMeal">{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <view class="selection-card card" wx:if="{{selectedCount}}">
+    <view class="selection-head" bindtap="toggleSelection">
+      <text><text class="selection-number">{{selectedCount}}</text> 道菜已经选好</text>
+      <text class="selection-toggle">{{showSelection ? '收起' : '展开看看'}}</text>
+    </view>
+    <view class="selection-list" wx:if="{{showSelection}}">
+      <view class="selection-chip" wx:for="{{selectedDishes}}" wx:key="id">{{item.name}}</view>
+    </view>
   </view>
 
   <view class="menu-shell">
@@ -21,20 +33,19 @@
       <view class="dish-list">
         <view class="dish-card card {{item.selected ? 'selected' : ''}}" wx:for="{{filteredDishes}}" wx:key="id">
           <image wx:if="{{item.imagePath}}" class="dish-photo" src="{{item.imagePath}}" mode="aspectFill" data-id="{{item.id}}" bindtap="openEdit" />
-          <view wx:else class="dish-art {{item.tone}}" data-id="{{item.id}}" bindtap="openEdit" aria-label="编辑菜品"><view class="dish-plate"><view class="dish-food"></view></view></view>
+          <view wx:else class="dish-art {{item.tone}}" data-id="{{item.id}}" bindtap="openEdit" aria-label="编辑菜品"><image class="dish-art-picture" src="/assets/household-icons/dish.png" mode="aspectFit" /></view>
           <view class="dish-body">
             <view class="dish-top"><text class="dish-name">{{item.name}}</text><text class="dish-category">{{item.category}}</text></view>
             <text class="dish-note">{{item.note || '家里常吃的一道菜'}}</text>
             <text class="ingredient-line" wx:if="{{item.ingredients}}">原料：{{item.ingredients}}</text>
             <button class="edit-dish" data-id="{{item.id}}" bindtap="openEdit">改改菜品</button>
           </view>
-          <view class="pick-round {{item.selected ? 'picked' : ''}}" data-id="{{item.id}}" bindtap="toggleDish" hover-class="pick-round-pressed" aria-role="button" aria-label="{{item.selected ? '从今晚菜单移除' : '加入今晚菜单'}}"><text>{{item.selected ? '✓' : '＋'}}</text></view>
+          <view class="pick-round {{item.selected ? 'picked' : ''}}" data-id="{{item.id}}" bindtap="toggleDish" hover-class="pick-round-pressed" aria-role="button" aria-label="{{item.selected ? '从当前餐次移除' : '加入当前餐次'}}"><text>{{item.selected ? '✓' : '＋'}}</text></view>
         </view>
       </view>
       <view class="empty panel-empty card" wx:if="{{!filteredDishes.length}}"><text class="empty-title">这里还没有菜</text><text>点右上角，加一道家里爱吃的吧</text></view>
     </view>
   </view>
-  <view class="order-dock" wx:if="{{selectedCount}}"><view><text class="order-number">{{selectedCount}}</text><text class="order-copy">道菜，差不多啦</text></view><button class="primary-button dock-button" bindtap="confirmOrder" hover-class="button-hover">就吃这些</button></view>
 </view>
 
 <view class="sheet-mask" wx:if="{{showEditor}}" bindtap="closeEditor">
@@ -43,7 +54,7 @@
     <scroll-view class="editor-scroll" scroll-y enhanced show-scrollbar="false">
       <view class="photo-editor {{form.imagePath ? 'has-photo' : ''}}" bindtap="choosePhoto">
         <image wx:if="{{form.imagePath}}" class="editor-photo" src="{{form.imagePath}}" mode="aspectFill" />
-        <view wx:else class="photo-placeholder"><text class="photo-plus">＋</text><text>拍一张，或者从相册选</text></view>
+        <view wx:else class="photo-placeholder"><text class="photo-plus">＋</text><text>拍一张或从相册选，再拖动裁剪</text></view>
       </view>
       <button wx:if="{{form.imagePath}}" class="remove-photo" bindtap="removePhoto">不用这张图</button>
       <view class="field"><text class="field-label">菜名</text><input class="field-input" value="{{form.name}}" placeholder="比如：外婆红烧肉" data-field="name" bindinput="inputForm" maxlength="16" /></view>

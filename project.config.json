@@ -1,8 +1,8 @@
 {
-  "appid": "touristappid",
+  "appid": "wx96ff97ea35b4528c",
   "compileType": "miniprogram",
   "cloudfunctionRoot": "cloudfunctions/",
-  "libVersion": "3.15.0",
+  "libVersion": "3.17.1",
   "miniprogramRoot": "./",
   "projectname": "大家小本",
   "setting": {

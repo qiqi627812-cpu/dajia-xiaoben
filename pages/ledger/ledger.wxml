@@ -1,17 +1,22 @@
 <view class="page ledger-page">
-  <view class="page-head"><text class="page-title">这个月的账</text></view>
-
-  <view class="total-card card"><text class="total-label">本月一共</text><text class="total-money"><text class="currency">¥</text>{{monthTotal}}</text><view class="total-bottom"><text>今天花了 ¥{{todayTotal}}</text><view class="wallet-face" aria-hidden="true"><view class="wallet-eye"></view><view class="wallet-eye second"></view><view class="wallet-smile"></view></view></view></view>
+  <view class="total-card card">
+    <view class="total-top"><text class="total-label">本月折合 · {{settlementCurrencyLabel}}</text><button class="currency-setting" bindtap="openRateEditor">结算设置</button></view>
+    <text class="total-money"><text class="currency">{{settlementSymbol}}</text>{{monthTotal}}</text>
+    <view class="total-bottom"><text>今天花了 {{settlementSymbol}}{{todayTotal}}</text><view class="abacus" aria-hidden="true"><view class="abacus-rod"><view class="bead"></view><view class="bead"></view><view class="bead"></view></view><view class="abacus-rod second"><view class="bead"></view><view class="bead"></view></view><view class="abacus-rod third"><view class="bead"></view><view class="bead"></view><view class="bead"></view></view></view></view>
+  </view>
 
   <view class="section-head"><text class="section-title">支出花在哪儿</text><text class="chart-hint">本月</text></view>
-  <view class="chart-card card" wx:if="{{categoryChart.length}}">
-    <view class="bar-row" wx:for="{{categoryChart}}" wx:key="name"><view class="bar-label"><text>{{item.name}}</text><text>¥{{item.amountText}} · {{item.shareText}}</text></view><view class="bar-track"><view class="bar-fill tone-{{item.tone}}" style="width: {{item.percent}}%;"></view></view></view>
+  <view class="pie-card card" wx:if="{{categoryChart.length}}">
+    <view class="pie-chart" style="background: {{pieGradient}};"><view class="pie-hole"><text>{{settlementSymbol}}</text><text>{{monthTotal}}</text></view></view>
+    <view class="pie-legend">
+      <view class="legend-row" wx:for="{{categoryChart}}" wx:key="name"><view class="legend-dot" style="background: {{item.color}};"></view><text class="legend-name">{{item.name}}</text><text class="legend-value">{{settlementSymbol}}{{item.amountText}} · {{item.shareText}}</text></view>
+    </view>
   </view>
   <view class="empty small-empty card" wx:else><text>记几笔以后，这里会自动画出支出图</text></view>
 
   <view class="section-head" wx:if="{{personChart.length}}"><text class="section-title">算到谁名下</text><text class="chart-hint">平摊会自动分开</text></view>
   <view class="chart-card card" wx:if="{{personChart.length}}">
-    <view class="bar-row" wx:for="{{personChart}}" wx:key="name"><view class="bar-label"><text>{{item.name}}</text><text>¥{{item.amountText}}</text></view><view class="bar-track"><view class="bar-fill tone-{{item.tone}}" style="width: {{item.percent}}%;"></view></view></view>
+    <view class="bar-row" wx:for="{{personChart}}" wx:key="name"><view class="bar-label"><text>{{item.name}}</text><text>{{settlementSymbol}}{{item.amountText}}</text></view><view class="bar-track"><view class="bar-fill tone-{{item.tone}}" style="width: {{item.percent}}%;"></view></view></view>
   </view>
 
   <view class="recent-card card">
@@ -21,9 +26,9 @@
     </view>
     <view class="expense-list" wx:if="{{expenses.length}}">
       <view class="expense-row" wx:for="{{expenses}}" wx:key="id">
-        <view class="category-mark">{{item.categoryMark}}</view>
-        <view class="expense-copy"><text class="expense-title">{{item.title}}</text><text class="expense-meta">{{item.category}} · {{item.dateText}}</text><text class="split-meta">{{item.splitLabel}}</text></view>
-        <view class="expense-side"><text class="expense-money">-¥{{item.amountText}}</text><button class="row-edit" data-id="{{item.id}}" bindtap="openEdit">修改</button></view>
+        <image class="category-mark" src="/assets/household-icons/{{item.categoryIcon}}.png" mode="aspectFit" aria-label="{{item.category}}图标" />
+        <view class="expense-copy"><text class="expense-title">{{item.title}}</text><text class="expense-meta">{{item.category}} · {{item.dateText}}</text><text class="split-meta">{{item.splitLabel}}</text><text class="expense-note" wx:if="{{item.note}}">{{item.note}}</text></view>
+        <view class="expense-side"><text class="expense-money">-{{item.moneyText}}</text><text class="settled-money" wx:if="{{item.settledText}}">{{item.settledText}}</text><button class="row-edit" data-id="{{item.id}}" bindtap="openEdit" hover-class="mini-action-pressed">修改</button></view>
       </view>
     </view>
     <view class="empty recent-empty" wx:else><text class="empty-title">还没记过账</text><text>下次买完菜，顺手记一笔就行</text></view>
@@ -35,14 +40,57 @@
     <view class="sheet-handle"></view><text class="sheet-title">{{isEditing ? '改改这笔账' : '这笔钱花哪儿了？'}}</text>
     <scroll-view class="ledger-form-scroll" scroll-y enhanced show-scrollbar="false">
       <view class="field"><text class="field-label">买了什么</text><input class="field-input" value="{{form.title}}" placeholder="比如：菜市场买菜" data-field="title" bindinput="inputForm" maxlength="24" /></view>
-      <view class="field"><text class="field-label">花了多少钱</text><input class="field-input" type="digit" value="{{form.amount}}" placeholder="0.00" data-field="amount" bindinput="inputForm" /></view>
+      <view class="form-two"><view class="field"><text class="field-label">花了多少钱</text><input class="field-input" type="digit" value="{{form.amount}}" placeholder="0.00" data-field="amount" bindinput="inputForm" /></view><view class="field"><text class="field-label">使用货币</text><picker range="{{currencyLabels}}" value="{{expenseCurrencyIndex}}" bindchange="chooseExpenseCurrency"><view class="field-picker">{{currencyLabels[expenseCurrencyIndex]}}</view></picker></view></view>
+      <view class="field" wx:if="{{form.currency !== 'CNY'}}"><text class="field-label">1 {{form.currency}} 可以换多少人民币</text><input class="field-input" type="digit" value="{{form.exchangeRate}}" placeholder="请按实际汇率填写" data-field="exchangeRate" bindinput="inputForm" /><text class="field-help">汇率由你自己填写，这笔账会按这里的数值折算</text></view>
       <view class="form-two"><view class="field"><text class="field-label">算在哪一类</text><picker range="{{categories}}" value="{{categoryIndex}}" bindchange="chooseCategory"><view class="field-picker">{{form.category}}</view></picker></view><view class="field"><text class="field-label">哪一天</text><picker mode="date" value="{{form.date}}" bindchange="chooseDate"><view class="field-picker">{{form.date}}</view></picker></view></view>
       <view class="field"><text class="field-label">这笔钱怎么算</text><picker range="{{splitTypeLabels}}" value="{{splitTypeIndex}}" bindchange="chooseSplitType"><view class="field-picker">{{splitTypeLabels[splitTypeIndex]}}</view></picker></view>
-      <view class="field" wx:if="{{form.splitType === 'personal'}}"><text class="field-label">算在谁名下</text><input class="field-input" value="{{form.owner}}" placeholder="比如：我、妈妈" data-field="owner" bindinput="inputForm" maxlength="12" /></view>
-      <view class="field" wx:else><text class="field-label">和谁平摊</text><input class="field-input" value="{{form.participantsText}}" placeholder="用顿号隔开，比如：我、妈妈、爸爸" data-field="participantsText" bindinput="inputForm" maxlength="60" /><text class="field-help">图表会把金额平均算到每个人名下</text></view>
+      <view class="field" wx:if="{{form.splitType === 'personal'}}">
+        <text class="field-label">算在谁名下</text>
+        <view class="member-choice-list {{memberChoices.length === 1 ? 'single' : ''}}">
+          <button class="member-choice {{item.selectedOwner ? 'selected' : ''}}" wx:for="{{memberChoices}}" wx:key="id" data-index="{{index}}" bindtap="chooseOwner">
+            <image class="member-choice-icon" src="{{item.moodIcon}}" mode="aspectFill" /><view class="member-choice-copy"><text class="member-choice-name">{{item.name}}</text><text class="member-choice-state">{{item.selectedOwner ? '已选择' : '选择'}}</text></view>
+          </button>
+        </view>
+      </view>
+      <view class="field" wx:else>
+        <text class="field-label">和谁平摊</text>
+        <view class="member-choice-list {{memberChoices.length === 1 ? 'single' : ''}}">
+          <button class="member-choice {{item.selectedShared ? 'selected' : ''}}" wx:for="{{memberChoices}}" wx:key="id" data-index="{{index}}" bindtap="toggleParticipant">
+            <image class="member-choice-icon" src="{{item.moodIcon}}" mode="aspectFill" /><view class="member-choice-copy"><text class="member-choice-name">{{item.name}}</text><text class="member-choice-state">{{item.selectedShared ? '已选' : '选择'}}</text></view>
+          </button>
+        </view>
+        <text class="field-help">直接点选家庭成员，金额会自动平均分开</text>
+      </view>
       <view class="field"><text class="field-label">备注（可以不填）</text><textarea class="field-textarea ledger-note" value="{{form.note}}" placeholder="还有什么要记的" data-field="note" bindinput="inputForm" maxlength="100" /></view>
     </scroll-view>
     <button wx:if="{{isEditing}}" class="delete-full" bindtap="deleteExpense">删掉这笔账</button>
     <view class="sheet-actions"><button class="cancel-button" bindtap="closeEditor">先不改</button><button class="primary-button" bindtap="saveExpense" hover-class="button-hover">{{isEditing ? '保存修改' : '记下来'}}</button></view>
+  </view>
+</view>
+
+<view class="sheet-mask" wx:if="{{showRateEditor}}" bindtap="closeRateEditor">
+  <view class="sheet rate-sheet" catchtap="stopTap">
+    <view class="sheet-handle"></view><text class="sheet-title">结算时用什么货币？</text>
+    <scroll-view class="rate-form-scroll" scroll-y enhanced show-scrollbar="false">
+    <view class="field">
+      <text class="field-label">账本总额和图表显示为</text>
+      <view class="settlement-choice-list">
+        <button class="settlement-choice {{rateForm.settlementCurrency === item.code ? 'selected' : ''}}" wx:for="{{currencyRows}}" wx:key="code" data-index="{{index}}" bindtap="chooseSettlementCurrency">
+          <text class="settlement-symbol">{{item.symbol}}</text><view class="settlement-copy"><text>{{item.name || item.label}}</text><text>{{item.code}}</text></view><text class="settlement-state">{{rateForm.settlementCurrency === item.code ? '已选择' : '选择'}}</text>
+        </button>
+      </view>
+    </view>
+    <text class="rate-section-title">各币种兑人民币汇率</text>
+    <view class="currency-rate-list">
+      <view class="currency-rate-row" wx:for="{{currencyRows}}" wx:key="code"><view><text class="currency-code">{{item.code}}</text><text class="currency-name">{{item.name || item.label}}</text></view><input class="currency-rate-input" type="digit" value="{{item.rate}}" disabled="{{item.code === 'CNY'}}" data-index="{{index}}" bindinput="inputCurrencyRate" /></view>
+    </view>
+    <view class="custom-currency-card">
+      <text class="rate-section-title">添加自己的币种</text>
+      <view class="custom-currency-grid"><input class="mini-input" value="{{newCurrency.code}}" data-field="code" bindinput="inputNewCurrency" placeholder="代码 如 THB" maxlength="8" /><input class="mini-input" value="{{newCurrency.name}}" data-field="name" bindinput="inputNewCurrency" placeholder="名称 如 泰铢" maxlength="12" /><input class="mini-input" value="{{newCurrency.symbol}}" data-field="symbol" bindinput="inputNewCurrency" placeholder="符号 如 ฿" maxlength="6" /><input class="mini-input" type="digit" value="{{newCurrency.rate}}" data-field="rate" bindinput="inputNewCurrency" placeholder="1 单位兑人民币" /></view>
+      <button class="add-currency-button" bindtap="addCustomCurrency">添加币种</button>
+    </view>
+    <view class="rate-tip">每笔账先按自己的汇率折成人民币，再统一换算成上面选择的结算币种。</view>
+    </scroll-view>
+    <view class="sheet-actions"><button class="cancel-button" bindtap="closeRateEditor">先不改</button><button class="primary-button" bindtap="saveLedgerSettings">保存设置</button></view>
   </view>
 </view>

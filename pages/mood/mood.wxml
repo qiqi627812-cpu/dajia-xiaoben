@@ -1,0 +1,25 @@
+<view class="page mood-page">
+  <view class="mood-hero card">
+    <text class="mood-title">今天感觉怎么样？</text>
+    <text class="mood-copy">选一个心情，家里人打开首页就能看到。</text>
+    <view class="mood-current">
+      <image src="{{selectedMoodIcon}}" class="mood-current-placeholder" mode="aspectFill" aria-label="当前选择的心情" />
+    </view>
+  </view>
+
+  <view class="profile-card card">
+    <text class="field-title">家人怎么称呼你</text>
+    <input class="profile-input" value="{{memberNameDraft}}" bindinput="inputMemberName" maxlength="12" placeholder="写下你的名字" />
+
+    <text class="field-title mood-field-title">选一个现在的心情</text>
+    <view class="mood-grid">
+      <view class="mood-choice {{selectedMood === item.key ? 'active' : ''}}" wx:for="{{moodOptions}}" wx:key="key" data-mood="{{item.key}}" bindtap="chooseMood" hover-class="mood-choice-hover" role="button" aria-label="选择{{item.label}}">
+        <image src="{{item.icon}}" mode="aspectFill" aria-label="{{item.label}}" />
+        <text>{{item.label}}</text>
+        <view class="mood-selected" wx:if="{{selectedMood === item.key}}">已选</view>
+      </view>
+    </view>
+  </view>
+
+  <button class="primary-button save-profile" bindtap="saveProfile" loading="{{saving}}" disabled="{{saving}}" hover-class="button-hover">保存名字和心情</button>
+</view>

@@ -1,0 +1,79 @@
+<view class="page family-page">
+  <view class="family-hero card">
+    <image class="family-hero-icon" src="/assets/household-icons/housing.png" mode="aspectFit" aria-label="家庭小屋" />
+    <view class="family-hero-copy">
+      <text class="family-kicker">现在使用的家庭</text>
+      <text class="family-title">{{familyName}}</text>
+      <text class="family-summary">{{familyMembers.length}} 位成员 · 你是{{currentRole === 'owner' ? '创建者' : (currentRole === 'admin' ? '管理员' : '成员')}}</text>
+    </view>
+  </view>
+
+  <view class="profile-link card" bindtap="goMood" hover-class="card-hover">
+    <image class="profile-mood" src="{{currentMember ? currentMember.moodIcon : '/assets/moods/calm.png'}}" mode="aspectFill" aria-label="我的心情" />
+    <view class="profile-copy"><text>{{currentMember ? currentMember.name : '我'}}</text><text>名字和心情在单独的页面修改</text></view>
+    <text class="profile-open">去修改 ›</text>
+  </view>
+
+  <block wx:if="{{cloudConnected}}">
+    <view class="family-section card" wx:if="{{familyList.length}}">
+      <view class="section-line"><text>我的家庭</text><text>{{familyList.length}} 个</text></view>
+      <view class="family-switch-list">
+        <button class="family-switch-item {{item.active ? 'active' : ''}}" wx:for="{{familyList}}" wx:key="id" data-id="{{item.id}}" bindtap="switchFamily" disabled="{{familyBusy}}" hover-class="glass-button-hover">
+          <view><text class="family-switch-name">{{item.name}}</text><text class="family-switch-role">{{item.role === 'owner' ? '创建者' : (item.role === 'admin' ? '管理员' : '成员')}}</text></view>
+          <text class="family-switch-state">{{item.active ? '正在使用' : '切换'}}</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="family-section card">
+      <view class="section-line"><text>家庭名称</text><text>{{currentRole === 'owner' ? '你创建的' : (currentRole === 'admin' ? '你是管理员' : '当前家庭')}}</text></view>
+      <view class="family-name-editor">
+        <input class="family-input family-name-input" value="{{familyNameDraft}}" bindinput="inputFamilyName" maxlength="12" placeholder="给家里起个名字" />
+        <button class="glass-button family-name-save" bindtap="saveFamilyName" hover-class="glass-button-hover">保存</button>
+      </view>
+    </view>
+
+    <view class="family-section card">
+      <view class="section-line"><text>家庭成员</text><text>{{familyMembers.length}} 人</text></view>
+      <view class="member-list">
+        <view class="member-row" wx:for="{{familyMembers}}" wx:key="id">
+          <image class="member-mood" src="{{item.moodIcon}}" mode="aspectFill" aria-label="{{item.name}}的心情" />
+          <view class="member-copy"><text>{{item.name}}{{item.isMe ? '（我）' : ''}}</text><text>{{item.moodLabel}} · {{item.roleLabel}}</text></view>
+          <view class="member-actions" wx:if="{{item.canChangeRole || item.canRemove}}">
+            <button wx:if="{{item.canChangeRole}}" class="member-action" data-id="{{item.id}}" data-name="{{item.name}}" data-role="{{item.role}}" bindtap="changeMemberRole">{{item.role === 'admin' ? '取消管理' : '设为管理'}}</button>
+            <button wx:if="{{item.canRemove}}" class="member-action danger" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="removeMember">移除</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="family-section card">
+      <view class="section-line"><text>邀请家人</text><text>把家庭码发给对方</text></view>
+      <button class="family-code" bindtap="copyFamilyCode" hover-class="glass-button-hover"><text>{{familyCode}}</text><text>复制家庭码</text></button>
+    </view>
+
+    <view class="family-section card">
+      <view class="section-line"><text>加入另一个家庭</text><text>现在的家会保留</text></view>
+      <input class="family-input code-input" maxlength="6" value="{{joinCode}}" bindinput="inputJoinCode" placeholder="输入 6 位家庭码" />
+      <button class="primary-button full-button" bindtap="joinFamily" loading="{{joiningFamily}}" disabled="{{familyBusy}}" hover-class="button-hover">加入这个家</button>
+    </view>
+
+    <view class="family-section card">
+      <view class="section-line"><text>新建一个家庭</text><text>你会成为创建者</text></view>
+      <input class="family-input" value="{{newFamilyName}}" bindinput="inputNewFamilyName" maxlength="12" placeholder="比如：外婆家" />
+      <button class="glass-button full-button create-button" bindtap="createFamily" loading="{{creatingFamily}}" disabled="{{familyBusy}}" hover-class="glass-button-hover">创建新家庭</button>
+    </view>
+
+    <button wx:if="{{currentRole !== 'owner' || familyMembers.length > 1}}" class="leave-family" bindtap="leaveFamily">退出当前家庭</button>
+    <text wx:else class="owner-note">这是你创建的小家，可以继续邀请家人一起来用。</text>
+  </block>
+
+  <view class="cloud-state card" wx:elif="{{!cloudConfigured}}">
+    <text class="cloud-state-title">还没连接云开发</text>
+    <text>连接后才可以邀请家人、加入多个家庭和设置管理员。</text>
+  </view>
+  <view class="cloud-state card" wx:else>
+    <text class="cloud-state-title">正在同步家庭资料</text>
+    <text>稍等一下再打开看看。</text>
+  </view>
+</view>

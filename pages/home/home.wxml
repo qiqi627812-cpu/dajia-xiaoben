@@ -1,101 +1,98 @@
 <view class="page home-page">
-  <view class="page-head">
-    <view>
-      <text class="eyebrow">{{todayText}} · 回家吃饭</text>
-      <text class="page-title">今晚想吃点啥？</text>
+  <view id="guide-mood" class="date-mood-strip card {{showGuide && guideStep.target === 'mood' ? 'guide-active' : ''}}">
+    <view class="mood-strip-head">
+      <view class="home-date-copy">
+        <text class="home-date">{{todayText}}</text>
+        <text class="home-week">{{todayWeekText}}</text>
+      </view>
+      <view class="mood-head-actions">
+        <button class="mood-head-button" bindtap="goMood" hover-class="glass-button-hover">改心情</button>
+        <button class="mood-head-button" bindtap="goFamily" hover-class="glass-button-hover">管理成员</button>
+      </view>
     </view>
-    <view class="head-tools">
-      <button class="guide-entry" bindtap="openGuide" aria-label="重新查看新手指引">?</button>
-      <image class="app-icon" src="/assets/app-icon.png" mode="aspectFill" aria-label="大家小本可爱头像" />
-    </view>
+    <scroll-view class="home-mood-scroll" scroll-x enhanced show-scrollbar="false">
+      <view class="home-mood-list {{familyMembers.length === 1 ? 'single-member' : ''}}">
+        <view class="home-mood-person" wx:for="{{familyMembers}}" wx:key="id">
+          <image class="home-mood-icon" src="{{item.moodIcon}}" mode="aspectFill" />
+          <text>{{item.name}}</text>
+        </view>
+      </view>
+    </scroll-view>
   </view>
 
-  <view class="hello-card card">
+  <view class="page-head home-top">
+    <text class="page-title">今天想吃点啥？</text>
+    <button class="guide-entry" bindtap="openGuide" aria-label="查看使用指南"><image class="guide-app-icon" src="/assets/app-icon.png" mode="aspectFill" /><text>使用指南</text></button>
+  </view>
+
+  <view id="guide-menu" class="hello-card card {{showGuide && guideStep.target === 'menu' ? 'guide-active' : ''}}">
     <view class="hello-copy">
       <text class="hello-title">来看看家里有什么好吃的</text>
-      <text class="hello-sub" wx:if="{{orderedDishes.length}}">已经点了 {{orderedDishes.length}} 道，再加一道也行</text>
+      <text class="hello-sub" wx:if="{{orderedCount}}">今天已经选了 {{orderedCount}} 道</text>
       <text class="hello-sub" wx:else>还没人点菜，你先挑吧</text>
-      <button class="primary-button hello-button" bindtap="goMenu" hover-class="button-hover">去点菜</button>
+      <button class="primary-button hello-button" bindtap="goMenu" hover-class="button-hover">点菜</button>
     </view>
     <image class="kitchen-hero" src="/assets/kitchen-friends.jpg" mode="aspectFill" aria-label="小兔和小熊一起做饭" />
   </view>
 
-  <view class="quick-grid">
-    <button class="quick-card card quick-pink" bindtap="goMenu">
-      <view class="quick-mark coral">菜</view><text class="quick-name">今天吃啥</text><text class="quick-note">看看菜单</text>
-    </button>
-    <button class="quick-card card quick-yellow" bindtap="goLedger">
-      <view class="quick-mark yellow">账</view><text class="quick-name">花了多少</text><text class="quick-note">¥{{expenseTotal}}</text>
-    </button>
-    <button class="quick-card card quick-mint" bindtap="goMemo">
-      <view class="quick-mark green">记</view><text class="quick-name">别忘了</text><text class="quick-note">{{todoCount}} 件没做</text>
-    </button>
-  </view>
-
-  <view class="family-cloud card" bindtap="openFamily">
-    <view class="cloud-mark">家</view>
-    <view class="cloud-copy">
-      <text class="cloud-title">一家人的小本</text>
-      <text class="cloud-note" wx:if="{{cloudConnected}}">已经同步 · 家庭码 {{familyCode}}</text>
-      <text class="cloud-note" wx:elif="{{cloudConfigured}}">正在连接家里的数据</text>
-      <text class="cloud-note" wx:else>开启后，家人就能一起用</text>
+  <view class="section-head"><text class="section-title">今天吃这些</text><view class="section-more" bindtap="goMenu">点菜</view></view>
+  <view class="today-list card" wx:if="{{mealSections.length}}">
+    <view class="meal-home-group" wx:for="{{mealSections}}" wx:key="key" wx:for-item="meal">
+      <view class="meal-home-title"><text>{{meal.label}}</text><text>{{meal.dishes.length}} 道</text></view>
+      <view class="today-item" wx:for="{{meal.dishes}}" wx:key="id" wx:for-item="dish">
+        <image wx:if="{{dish.imagePath}}" class="home-dish-photo" src="{{dish.imagePath}}" mode="aspectFill" />
+        <image wx:else class="home-dish-illustration" src="/assets/household-icons/dish.png" mode="aspectFit" aria-label="家常菜插画" />
+        <view class="today-copy"><text class="today-name">{{dish.name}}</text><text class="today-note">{{dish.displayNote}}</text></view>
+      </view>
     </view>
-    <text class="cloud-open">看看</text>
   </view>
+  <view class="empty card" wx:else bindtap="goMenu"><text class="empty-title">今天还没点菜</text><text>点一下这里，去挑几道大家想吃的</text></view>
 
-  <view class="section-head"><text class="section-title">最近别忘了</text><button class="section-more" bindtap="goMemo">都看看</button></view>
+  <view class="section-head"><text class="section-title">本周安排</text><view class="section-more" bindtap="goMemo">备忘</view></view>
+  <view id="guide-memo" class="week-overview card {{showGuide && guideStep.target === 'memo' ? 'guide-active' : ''}}">
+    <view class="week-day {{item.isToday ? 'today' : ''}}" wx:for="{{weekDays}}" wx:key="date">
+      <text class="week-name">{{item.name}}</text><text class="week-number">{{item.day}}</text><view class="week-count" wx:if="{{item.count}}">{{item.count}}</view>
+    </view>
+  </view>
   <view class="reminder-list card" wx:if="{{reminderMemos.length}}">
     <view class="reminder-row" wx:for="{{reminderMemos}}" wx:key="id" bindtap="goMemo">
       <view class="reminder-date {{item.statusTone}}">{{item.dateLabel}}</view>
-      <text class="reminder-title">{{item.title}}</text>
+      <view class="reminder-copy"><text class="reminder-title">{{item.title}}</text><text class="reminder-author">{{item.time || '09:00'}} · {{item.author || '我'}} 添加</text></view>
     </view>
   </view>
-  <view class="empty small-home-empty card" wx:else><text>最近没什么要操心的，挺好</text></view>
+  <view class="empty small-home-empty card" wx:else><text>这周暂时没有安排</text></view>
 
-  <view class="section-head"><text class="section-title">今晚就吃这些</text><button class="section-more" bindtap="goMenu">换一换</button></view>
-  <view class="today-list card" wx:if="{{orderedDishes.length}}">
-    <view class="today-item" wx:for="{{orderedDishes}}" wx:key="id">
-      <image wx:if="{{item.imagePath}}" class="home-dish-photo" src="{{item.imagePath}}" mode="aspectFill" />
-      <view wx:else class="dish-dot {{item.tone}}"></view>
-      <view class="today-copy"><text class="today-name">{{item.name}}</text><text class="today-note">{{item.note}}</text></view>
-      <text class="picked">想吃</text>
-    </view>
+  <view class="section-head"><text class="section-title">这个月的账</text><view class="section-more" bindtap="goLedger">记账</view></view>
+  <view id="guide-ledger" class="home-ledger card {{showGuide && guideStep.target === 'ledger' ? 'guide-active' : ''}}" bindtap="goLedger">
+    <view class="home-ledger-total"><text class="home-ledger-label">本月折合{{settlementCurrencyLabel}}</text><text class="home-ledger-money">{{settlementSymbol}}{{expenseTotal}}</text></view>
+    <view class="home-ledger-latest"><text>最近一笔</text><text>{{latestExpenseText}}</text></view>
   </view>
-  <view class="empty card" wx:else>
-    <text class="empty-title">饭桌还空着呢</text>
-    <text>点几道大家爱吃的，晚上就不用纠结啦</text>
+
+  <view class="section-head"><text class="section-title">家庭成员</text><view class="section-more" bindtap="goFamily">管理</view></view>
+  <view class="member-overview card" bindtap="goFamily">
+    <view class="member-overview-item" wx:for="{{familyMembers}}" wx:key="id">
+      <image class="member-overview-icon" src="{{item.moodIcon}}" mode="aspectFill" />
+      <view class="member-overview-copy"><text>{{item.name}}</text><text>{{item.moodLabel}} · {{item.roleLabel}}</text></view>
+    </view>
+    <view class="member-overview-empty" wx:if="{{!familyMembers.length}}">还没有家庭成员</view>
+  </view>
+
+  <view id="guide-family" class="family-cloud card {{showGuide && guideStep.target === 'family' ? 'guide-active' : ''}}" bindtap="goFamily">
+    <image class="cloud-mark" src="/assets/household-icons/housing.png" mode="aspectFit" aria-label="家庭设置" />
+    <view class="cloud-copy"><text class="cloud-title">{{familyName}}的小本</text><text class="cloud-note" wx:if="{{cloudConnected}}">已加入 {{familyList.length}} 个家庭 · 家庭码 {{familyCode}}</text><text class="cloud-note" wx:elif="{{cloudConfigured}}">正在连接家里的数据</text><text class="cloud-note" wx:else>开启后，家人就能一起用</text></view>
+    <text class="cloud-open">家庭设置</text>
   </view>
 </view>
 
-<view class="family-mask" wx:if="{{showFamily}}" bindtap="closeFamily">
-  <view class="family-sheet" catchtap="stopTap">
-    <view class="family-sheet-head">
-      <view class="family-badge">小兔家的云朵</view>
-      <view class="family-close" role="button" aria-label="关闭家庭共享窗口" bindtap="closeFamily">×</view>
+<view class="coach-mask" wx:if="{{showGuide}}">
+  <view class="coach-topbar"><text>{{guideIndex + 1}} / {{guideSteps.length}}</text><button bindtap="skipGuide">退出指引</button></view>
+  <view class="coach-tip {{guideStep.position}}">
+    <view class="coach-arrow {{guideStep.arrow === 'down' ? 'down' : ''}}">{{guideStep.arrow === 'down' ? '↓' : '↑'}}</view>
+    <text class="coach-title">{{guideStep.title}}</text>
+    <text class="coach-copy">{{guideStep.copy}}</text>
+    <view class="coach-actions">
+      <button class="coach-back" wx:if="{{guideIndex}}" bindtap="previousGuide">上一步</button>
+      <button class="coach-next" bindtap="nextGuide">{{guideIndex === guideSteps.length - 1 ? '知道啦' : '下一处'}}</button>
     </view>
-    <text class="family-title">一家人用同一本</text>
-    <text class="family-copy" wx:if="{{!cloudConfigured}}">云环境还差最后一步配置。填好环境 ID、部署云函数以后，这里就会自动生成家庭码。</text>
-    <block wx:elif="{{cloudConnected}}">
-      <text class="family-copy">把这个家庭码发给家人，对方输入后，菜单、账本和备忘就会同步啦。</text>
-      <button class="family-code" bindtap="copyFamilyCode">{{familyCode}}<text>复制</text></button>
-      <view class="family-divider"><text>加入别人的家庭</text></view>
-      <input class="family-input" maxlength="6" value="{{joinCode}}" bindinput="inputJoinCode" placeholder="输入 6 位家庭码" />
-      <button class="primary-button family-join" bindtap="joinFamily" loading="{{joiningFamily}}" disabled="{{joiningFamily}}">加入这个家</button>
-    </block>
-    <text class="family-copy" wx:else>正在和云端打招呼，稍后再打开看看。</text>
-  </view>
-</view>
-
-<view class="guide-mask" wx:if="{{showGuide}}">
-  <view class="guide-card">
-    <button class="guide-skip" bindtap="skipGuide">跳过</button>
-    <image class="guide-picture" src="/assets/kitchen-friends.jpg" mode="aspectFill" aria-label="小兔和小熊欢迎你" />
-    <text class="guide-kicker">第一次见面</text>
-    <text class="guide-title">{{guideStep.title}}</text>
-    <text class="guide-copy">{{guideStep.copy}}</text>
-    <view class="guide-dots">
-      <view wx:for="{{guideSteps}}" wx:key="title" class="guide-dot {{guideIndex === index ? 'active' : ''}}"></view>
-    </view>
-    <button class="primary-button guide-next" bindtap="nextGuide" hover-class="button-hover">{{guideIndex === guideSteps.length - 1 ? '开始用吧' : '下一步'}}</button>
   </view>
 </view>

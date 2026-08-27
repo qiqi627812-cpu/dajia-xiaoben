@@ -3,6 +3,13 @@ const store = require('../../utils/store')
 const dishCategories = ['热菜', '凉菜', '汤羹', '主食', '甜品', '饮品', '小吃', '其他']
 const categories = ['全部', ...dishCategories]
 const tones = ['yellow', 'coral', 'green', 'blue']
+const mealTypes = [
+  { key: 'breakfast', label: '早餐' },
+  { key: 'lunch', label: '午餐' },
+  { key: 'dinner', label: '晚餐' },
+  { key: 'tea', label: '下午茶' },
+  { key: 'late', label: '夜宵' }
+]
 const emptyForm = () => ({ id: '', name: '', note: '', ingredients: '', category: '热菜', imagePath: '', tone: 'yellow' })
 
 Page({
@@ -10,10 +17,14 @@ Page({
     categories,
     categoryItems: categories.map(name => ({ name, count: 0 })),
     dishCategories,
+    mealTypes,
+    activeMeal: 'dinner',
     activeCategory: '全部',
     dishes: [],
     filteredDishes: [],
     selectedCount: 0,
+    selectedDishes: [],
+    showSelection: false,
     showEditor: false,
     isEditing: false,
     categoryIndex: 0,
@@ -27,13 +38,25 @@ Page({
 
   load() {
     const state = store.getState()
-    const dishes = state.dishes.map(dish => ({ ...dish, selected: state.orderDishIds.includes(dish.id) }))
+    const selectedIds = state.mealOrders[this.data.activeMeal] || []
+    const dishes = state.dishes.map(dish => ({ ...dish, selected: selectedIds.includes(dish.id) }))
     const categoryItems = categories.map(name => ({
       name,
       count: name === '全部' ? dishes.length : dishes.filter(item => item.category === name).length
     }))
-    this.setData({ dishes, categoryItems, selectedCount: state.orderDishIds.length }, () => this.applyFilter())
+    this.setData({
+      dishes,
+      categoryItems,
+      selectedCount: selectedIds.length,
+      selectedDishes: selectedIds.map(id => state.dishes.find(dish => dish.id === id)).filter(Boolean)
+    }, () => this.applyFilter())
   },
+
+  chooseMeal(event) {
+    this.setData({ activeMeal: event.currentTarget.dataset.meal, showSelection: false }, () => this.load())
+  },
+
+  toggleSelection() { this.setData({ showSelection: !this.data.showSelection }) },
 
   applyFilter() {
     const { dishes, activeCategory } = this.data
@@ -48,7 +71,7 @@ Page({
   },
 
   toggleDish(event) {
-    store.toggleDish(event.currentTarget.dataset.id)
+    store.toggleDish(event.currentTarget.dataset.id, this.data.activeMeal)
     wx.vibrateShort({ type: 'light' })
     this.load()
   },
@@ -88,12 +111,51 @@ Page({
       sizeType: ['compressed'],
       success: result => {
         const tempFilePath = result.tempFiles[0].tempFilePath
-        wx.saveFile({
-          tempFilePath,
-          success: saved => this.setData({ 'form.imagePath': saved.savedFilePath }),
-          fail: () => this.setData({ 'form.imagePath': tempFilePath })
+        if (typeof wx.cropImage !== 'function') {
+          this.keepPhoto(tempFilePath)
+          wx.showToast({ title: '当前微信版本不支持裁剪，已使用原图', icon: 'none' })
+          return
+        }
+        wx.cropImage({
+          src: tempFilePath,
+          cropScale: '1:1',
+          success: cropped => this.keepPhoto(cropped.tempFilePath),
+          fail: error => {
+            if (!String(error.errMsg || '').includes('cancel')) this.keepPhoto(tempFilePath)
+          }
+        })
+      },
+      fail: error => {
+        const message = String(error && error.errMsg || '').toLowerCase()
+        if (message.includes('cancel')) return
+        const denied = message.includes('auth deny') || message.includes('permission denied') || message.includes('authorize denied')
+        if (!denied) return wx.showToast({ title: '照片没选上，再试一次吧', icon: 'none' })
+        wx.showModal({
+          title: '需要照片权限',
+          content: '之前拒绝过也没关系，可以去设置里重新开启。',
+          confirmText: '去设置',
+          confirmColor: '#E96D8B',
+          success: result => { if (result.confirm) this.openMediaPermission() }
         })
       }
+    })
+  },
+
+  openMediaPermission() {
+    const afterOpen = () => wx.showToast({ title: '开启后，再点一次添加照片', icon: 'none' })
+    const fallback = () => {
+      if (typeof wx.openSetting !== 'function') return wx.showToast({ title: '请在手机设置里开启微信的照片权限', icon: 'none' })
+      wx.openSetting({ success: afterOpen, fail: () => wx.showToast({ title: '请在手机设置里开启微信的照片权限', icon: 'none' }) })
+    }
+    if (typeof wx.openAppAuthorizeSetting === 'function') wx.openAppAuthorizeSetting({ success: afterOpen, fail: fallback })
+    else fallback()
+  },
+
+  keepPhoto(tempFilePath) {
+    wx.saveFile({
+      tempFilePath,
+      success: saved => this.setData({ 'form.imagePath': saved.savedFilePath }),
+      fail: () => this.setData({ 'form.imagePath': tempFilePath })
     })
   },
 
@@ -148,7 +210,5 @@ Page({
         }
       }
     })
-  },
-
-  confirmOrder() { wx.showToast({ title: '好，今晚就吃这些', icon: 'none' }) }
+  }
 })
